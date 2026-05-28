@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Chain Reaction</title>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;600&display=swap');
+
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+}
+
+body{
+  background:#0c0c14;
+  color:#fff;
+  font-family:'Rajdhani',sans-serif;
+  min-height:100vh;
+  display:flex;
+  justify-content:center;
+  overflow-x:hidden;
+}
+
+#app{
+  width:100%;
+  max-width:950px;
+  padding:15px 10px 30px;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+
+h1{
+  font-family:'Orbitron',monospace;
+  font-size:1.5rem;
+  letter-spacing:3px;
+  margin-top:10px;
+}
+
+/* SETUP */
+#setup-box{
+  margin-top:40px;
+  padding:25px;
+  background:rgba(255,255,255,0.05);
+  border-radius:16px;
+  border:1px solid rgba(255,255,255,0.08);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:18px;
+}
+
+#setup-box h2{
+  font-family:'Orbitron',monospace;
+  letter-spacing:2px;
+  font-size:1rem;
+}
+
+select{
+  padding:10px 14px;
+  border-radius:8px;
+  border:none;
+  background:#171727;
+  color:#fff;
+  font-size:1rem;
+}
+
+.btn{
+  font-family:'Orbitron',monospace;
+  font-size:0.72rem;
+  letter-spacing:2px;
+  padding:10px 22px;
+  border-radius:8px;
+  cursor:pointer;
+  border:2px solid rgba(255,255,255,0.25);
+  background:transparent;
+  color:#fff;
+  transition:0.2s;
+}
+
+.btn:hover{
+  background:rgba(255,255,255,0.07);
+  border-color:rgba(255,255,255,0.6);
+}
+
+#game-ui{
+  width:100%;
+  display:none;
+  flex-direction:column;
+  align-items:center;
+  gap:10px;
+}
+
+#turn-banner{
+  font-family:'Orbitron',monospace;
+  font-size:0.8rem;
+  letter-spacing:2px;
+  padding:8px 22px;
+  border-radius:20px;
+  border:2px solid #555;
+  transition:0.25s;
+}
+
+#players-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:center;
+  gap:8px;
+}
+
+.player-card{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:8px 14px;
+  border-radius:10px;
+  min-width:100px;
+  background:rgba(255,255,255,0.05);
+  border:2px solid transparent;
+}
+
+.player-card.active{
+  border-color:currentColor !important;
+}
+
+.player-card.eliminated{
+  opacity:0.3;
+  text-decoration:line-through;
+}
+
+.player-dot-big{
+  width:16px;
+  height:16px;
+  border-radius:50%;
+}
+
+.player-name{
+  font-family:'Orbitron',monospace;
+  font-size:0.7rem;
+}
+
+.player-cells{
+  font-size:0.74rem;
+  color:rgba(255,255,255,0.6);
+}
+
+/* BOARD */
+#board{
+  display:grid;
+  grid-template-columns:repeat(10,1fr);
+  gap:3px;
+  padding:6px;
+  background:rgba(255,255,255,0.04);
+  border-radius:12px;
+}
+
+.cell{
+  width:54px;
+  height:54px;
+  border-radius:8px;
+  background:rgba(255,255,255,0.04);
+  border:1px solid rgba(255,255,255,0.07);
+  position:relative;
+  cursor:pointer;
+  overflow:hidden;
+  transition:0.15s;
+}
+
+.cell:hover{
+  background:rgba(255,255,255,0.08);
+}
+
+.cell.exploding{
+  animation:explode-flash 0.22s ease-out;
+}
+
+@keyframes explode-flash{
+  0%{transform:scale(1);}
+  50%{transform:scale(1.25);}
+  100%{transform:scale(1);}
+}
+
+/* DOTS */
+.dots-container{
+  position:absolute;
+  inset:0;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+}
+
+.dot{
+  position:absolute;
+  width:17px;
+  height:17px;
+  border-radius:50%;
+  animation:pop-in 0.18s cubic-bezier(0.34,1.56,0.64,1);
+}
+
+/* SHAKING */
+.dot.critical{
+  animation:
+    pop-in 0.18s cubic-bezier(0.34,1.56,0.64,1),
+    critical-shake 0.36s infinite;
+}
+
+/* 1 DOT */
+.dots-1 .dot:nth-child(1){
+  transform:translate(0px,0px);
+}
+
+/* 2 DOTS OVERLAPPED */
+.dots-2 .dot:nth-child(1){
+  transform:translateX(-4px);
+}
+
+.dots-2 .dot:nth-child(2){
+  transform:translateX(4px);
+}
+
+/* 3 DOTS VENN DIAGRAM */
+.dots-3 .dot:nth-child(1){
+  transform:translate(-5px,-3px);
+}
+
+.dots-3 .dot:nth-child(2){
+  transform:translate(5px,-3px);
+}
+
+.dots-3 .dot:nth-child(3){
+  transform:translate(0px,5px);
+}
+
+/* 4 DOTS */
+.dots-4 .dot:nth-child(1){
+  transform:translate(-5px,-5px);
+}
+
+.dots-4 .dot:nth-child(2){
+  transform:translate(5px,-5px);
+}
+
+.dots-4 .dot:nth-child(3){
+  transform:translate(-5px,5px);
+}
+
+.dots-4 .dot:nth-child(4){
+  transform:translate(5px,5px);
+}
+
+@keyframes critical-shake{
+  0%{margin-left:0px;margin-top:0px;}
+  20%{margin-left:-1px;margin-top:1px;}
+  40%{margin-left:1px;margin-top:-1px;}
+  60%{margin-left:-1px;margin-top:-1px;}
+  80%{margin-left:1px;margin-top:1px;}
+  100%{margin-left:0px;margin-top:0px;}
+}
+
+@keyframes pop-in{
+  from{scale:0;}
+  to{scale:1;}
+}
+
+.capacity-hint{
+  position:absolute;
+  bottom:3px;
+  right:4px;
+  font-size:9px;
+  color:rgba(255,255,255,0.16);
+  font-family:'Orbitron',monospace;
+}
+
+#msg{
+  font-family:'Orbitron',monospace;
+  min-height:24px;
+  letter-spacing:2px;
+  font-size:0.95rem;
+}
+
+@media(max-width:620px){
+
+  .cell{
+    width:33px;
+    height:33px;
+  }
+
+  .dot{
+    width:10px;
+    height:10px;
+  }
+
+  .dots-2 .dot:nth-child(1){
+    transform:translateX(-3px);
+  }
+
+  .dots-2 .dot:nth-child(2){
+    transform:translateX(3px);
+  }
+
+  .dots-3 .dot:nth-child(1){
+    transform:translate(-3px,-2px);
+  }
+
+  .dots-3 .dot:nth-child(2){
+    transform:translate(3px,-2px);
+  }
+
+  .dots-3 .dot:nth-child(3){
+    transform:translate(0px,4px);
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div id="app">
+
+  <h1>⚡ CHAIN REACTION</h1>
+
+  <!-- SETUP -->
+  <div id="setup-box">
+
+    <h2>SELECT PLAYERS</h2>
+
+    <select id="player-count">
+      <option value="2">2 Players</option>
+      <option value="3">3 Players</option>
+      <option value="4" selected>4 Players</option>
+      <option value="5">5 Players</option>
+      <option value="6">6 Players</option>
+      <option value="7">7 Players</option>
+      <option value="8">8 Players</option>
+    </select>
+
+    <button class="btn" onclick="startGame()">
+      START GAME
+    </button>
+
+  </div>
+
+  <!-- GAME -->
+  <div id="game-ui">
+
+    <div id="turn-banner"></div>
+
+    <div id="players-row"></div>
+
+    <div id="board"></div>
+
+    <div id="msg"></div>
+
+    <button class="btn" onclick="initGame()">
+      NEW GAME
+    </button>
+
+  </div>
+
+</div>
+
+<script>
+
+const ROWS=10;
+const COLS=10;
+
+const ALL_PLAYERS=[
+  {name:'P1',color:'#ff4d4d',light:'rgba(255,77,77,0.16)'},
+  {name:'P2',color:'#3b9cff',light:'rgba(59,156,255,0.16)'},
+  {name:'P3',color:'#33cc66',light:'rgba(51,204,102,0.16)'},
+  {name:'P4',color:'#ff9922',light:'rgba(255,153,34,0.16)'},
+  {name:'P5',color:'#c266ff',light:'rgba(194,102,255,0.16)'},
+  {name:'P6',color:'#00d4aa',light:'rgba(0,212,170,0.16)'},
+  {name:'P7',color:'#ffee33',light:'rgba(255,238,51,0.16)'},
+  {name:'P8',color:'#ff66aa',light:'rgba(255,102,170,0.16)'}
+];
+
+let PLAYERS=[];
+let PLAYER_COUNT=4;
+
+let grid=[];
+let currentPlayer=0;
+let busy=false;
+let gameOver=false;
+let turnCount=0;
+
+let eliminated=[];
+let movesMade=[];
+
+function startGame(){
+
+  PLAYER_COUNT=parseInt(
+    document.getElementById('player-count').value
+  );
+
+  PLAYERS=ALL_PLAYERS.slice(0,PLAYER_COUNT);
+
+  document.getElementById('setup-box').style.display='none';
+  document.getElementById('game-ui').style.display='flex';
+
+  initGame();
+}
+
+function capacity(r,c){
+
+  const corner=
+    (r===0||r===ROWS-1)&&
+    (c===0||c===COLS-1);
+
+  const edge=
+    !corner &&
+    (r===0||r===ROWS-1||c===0||c===COLS-1);
+
+  if(corner)return 2;
+  if(edge)return 3;
+
+  return 4;
+}
+
+function neighbours(r,c){
+
+  const n=[];
+
+  if(r>0)n.push([r-1,c]);
+  if(r<ROWS-1)n.push([r+1,c]);
+  if(c>0)n.push([r,c-1]);
+  if(c<COLS-1)n.push([r,c+1]);
+
+  return n;
+}
+
+function initGame(){
+
+  grid=[];
+
+  for(let r=0;r<ROWS;r++){
+
+    grid.push([]);
+
+    for(let c=0;c<COLS;c++){
+
+      grid[r].push({
+        owner:-1,
+        count:0
+      });
+    }
+  }
+
+  currentPlayer=0;
+  busy=false;
+  gameOver=false;
+  turnCount=0;
+
+  eliminated=new Array(PLAYER_COUNT).fill(false);
+  movesMade=new Array(PLAYER_COUNT).fill(0);
+
+  document.getElementById('msg').textContent='';
+
+  renderBoard();
+  renderPlayers();
+  updateBanner();
+}
+
+function renderBoard(){
+
+  const board=document.getElementById('board');
+
+  board.innerHTML='';
+
+  for(let r=0;r<ROWS;r++){
+
+    for(let c=0;c<COLS;c++){
+
+      const div=document.createElement('div');
+
+      div.className='cell';
+
+      div.dataset.r=r;
+      div.dataset.c=c;
+
+      const cell=grid[r][c];
+
+      const cap=capacity(r,c);
+
+      if(cell.owner>=0){
+
+        const player=PLAYERS[cell.owner];
+
+        div.style.background=player.light;
+        div.style.borderColor=player.color+'55';
+
+        const dots=document.createElement('div');
+
+        dots.className=`dots-container dots-${cell.count}`;
+
+        const isCritical=(cell.count===cap-1);
+
+        for(let i=0;i<cell.count;i++){
+
+          const dot=document.createElement('div');
+
+          dot.className='dot';
+
+          if(isCritical){
+            dot.classList.add('critical');
+          }
+
+          dot.style.background=player.color;
+          dot.style.boxShadow=`0 0 8px ${player.color}`;
+
+          dots.appendChild(dot);
+        }
+
+        div.appendChild(dots);
+      }
+
+      const hint=document.createElement('div');
+
+      hint.className='capacity-hint';
+      hint.textContent=cap;
+
+      div.appendChild(hint);
+
+      div.addEventListener(
+        'click',
+        ()=>onCellClick(r,c)
+      );
+
+      board.appendChild(div);
+    }
+  }
+}
+
+function renderPlayers(){
+
+  const row=document.getElementById('players-row');
+
+  row.innerHTML='';
+
+  PLAYERS.forEach((p,i)=>{
+
+    const card=document.createElement('div');
+
+    card.className=
+      'player-card'+
+      (i===currentPlayer?' active':'')+
+      (eliminated[i]?' eliminated':'');
+
+    card.style.color=p.color;
+
+    const dot=document.createElement('div');
+
+    dot.className='player-dot-big';
+    dot.style.background=p.color;
+
+    const info=document.createElement('div');
+
+    const name=document.createElement('div');
+
+    name.className='player-name';
+    name.textContent=p.name;
+
+    const cells=document.createElement('div');
+
+    cells.className='player-cells';
+
+    cells.textContent=
+      eliminated[i]
+      ? 'OUT'
+      : countCells(i)+' cells';
+
+    info.appendChild(name);
+    info.appendChild(cells);
+
+    card.appendChild(dot);
+    card.appendChild(info);
+
+    row.appendChild(card);
+  });
+}
+
+function updateBanner(){
+
+  const banner=document.getElementById('turn-banner');
+
+  const p=PLAYERS[currentPlayer];
+
+  banner.textContent=`${p.name}'S TURN`;
+
+  banner.style.borderColor=p.color;
+  banner.style.color=p.color;
+  banner.style.background=p.color+'18';
+}
+
+function countCells(player){
+
+  let n=0;
+
+  for(let r=0;r<ROWS;r++){
+
+    for(let c=0;c<COLS;c++){
+
+      if(grid[r][c].owner===player){
+        n++;
+      }
+    }
+  }
+
+  return n;
+}
+
+async function onCellClick(r,c){
+
+  if(busy||gameOver)return;
+
+  const cell=grid[r][c];
+
+  if(cell.owner>=0&&cell.owner!==currentPlayer){
+    return;
+  }
+
+  busy=true;
+
+  cell.owner=currentPlayer;
+  cell.count++;
+
+  movesMade[currentPlayer]++;
+
+  renderBoard();
+
+  await explodeIfNeeded();
+
+  checkEliminations();
+
+  const winner=checkWinner();
+
+  if(winner>=0){
+
+    gameOver=true;
+
+    document.getElementById('msg').textContent=
+      `🏆 ${PLAYERS[winner].name} WINS!`;
+
+    busy=false;
+
+    return;
+  }
+
+  advanceTurn();
+
+  busy=false;
+}
+
+async function explodeIfNeeded(){
+
+  let changed=true;
+
+  while(changed){
+
+    changed=false;
+
+    const toExplode=[];
+
+    for(let r=0;r<ROWS;r++){
+
+      for(let c=0;c<COLS;c++){
+
+        const cell=grid[r][c];
+
+        if(
+          cell.owner>=0 &&
+          cell.count>=capacity(r,c)
+        ){
+          toExplode.push([r,c]);
+        }
+      }
+    }
+
+    if(toExplode.length===0)break;
+
+    changed=true;
+
+    for(const[r,c] of toExplode){
+
+      const cell=grid[r][c];
+
+      const owner=cell.owner;
+
+      const cap=capacity(r,c);
+
+      cell.count-=cap;
+
+      if(cell.count<=0){
+
+        cell.owner=-1;
+        cell.count=0;
+      }
+
+      const el=document.querySelector(
+        `.cell[data-r="${r}"][data-c="${c}"]`
+      );
+
+      if(el){
+
+        el.classList.add('exploding');
+
+        setTimeout(()=>{
+          el.classList.remove('exploding');
+        },250);
+      }
+
+      for(const[nr,nc] of neighbours(r,c)){
+
+        grid[nr][nc].owner=owner;
+        grid[nr][nc].count++;
+      }
+    }
+
+    renderBoard();
+
+    await delay(120);
+  }
+}
+
+function checkEliminations(){
+
+  PLAYERS.forEach((_,i)=>{
+
+    if(eliminated[i])return;
+
+    if(
+      movesMade[i]>0 &&
+      countCells(i)===0
+    ){
+      eliminated[i]=true;
+    }
+  });
+}
+
+function checkWinner(){
+
+  const alive=[];
+
+  for(let i=0;i<PLAYER_COUNT;i++){
+
+    if(!eliminated[i]){
+      alive.push(i);
+    }
+  }
+
+  if(
+    alive.length===1 &&
+    turnCount>=PLAYER_COUNT
+  ){
+    return alive[0];
+  }
+
+  return -1;
+}
+
+function advanceTurn(){
+
+  turnCount++;
+
+  let next=(currentPlayer+1)%PLAYER_COUNT;
+
+  while(eliminated[next]){
+
+    next=(next+1)%PLAYER_COUNT;
+  }
+
+  currentPlayer=next;
+
+  renderPlayers();
+
+  updateBanner();
+}
+
+function delay(ms){
+
+  return new Promise(r=>setTimeout(r,ms));
+}
+
+</script>
+
+</body>
+</html>
